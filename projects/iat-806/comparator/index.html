@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Project 0.2 — Brun Stöver</title>
+    <title>Radio Driftwood — Brun Stöver</title>
 
     <!-- Three folders deep, so three levels up to the stylesheet -->
     <link rel="stylesheet" href="../../../style.css" />
@@ -27,19 +27,62 @@
     <main>
       <a class="back" href="../index.html">&larr; IAT 806</a>
 
-      <h1>Project 0.2 — Raspberry pi controls</h1>
-      <p class="tagline">Through a rotary encoder and a LCD</p>
+      <h1>Radio Driftwood — Project Milestone</h1>
+      <p class="tagline">
+        API retriever, Raspberry Pi controls, and the comparator combined as one
+      </p>
 
       <!-- The canvas p5 creates gets placed right here. -->
-      <div id="sketch-holder"></div>
 
       <h2>Notes</h2>
       <p>
-        Through a websocket this program reads the input of a rotary encoder
-        that is connected to a raspberry pi. The data is made ready for its
-        comparisson with the tidal data. The data is then sent back through the
-        websocket to the raspberry pi to be displayed on an LCD.
+        In this prototype I have combined the previous three parts of my
+        project.
       </p>
+
+      <p>
+        The first module is a retriever that requests the IWLS API for the tidal
+        station data at Ambleside every minute. The same module processes the
+        data, verifies that there are valid entries, and isolates the water
+        level value. Because we cannot expect the tidal stations to always
+        function (due to maintenance or failures), The retriever automatically
+        switches to predictions when the measurements fall short. Since the IWLS
+        has a standardized API format you can apply this program on any station
+        by changing the string held by the variable tidalStation.
+      </p>
+      <p>
+        The second module gathers and interprets data provided by the Raspberry
+        Pi through a websocket. The rotary encoder (the knob on the left of the
+        image) is read by an encoder library in python. The python script
+        provides this information through the websocket. In p5js this data gets
+        interpreted as either a change in volume or a change in the user set
+        tide. The changed information gets sent back through the websocket as a
+        string that gets displayed on the lcd (on the right of the image). For
+        this demonstration I have commented out all the code interacting with
+        the websocket and replaced it with simple debugging controls.
+        <b
+          >Use the left and right arrows to in- or decrease the values and use
+          "a" to switch between the tide and the volume.</b
+        >
+      </p>
+      <p>
+        The third module compares the user-set water level against the
+        station-measured water level and crossfades between three audio tracks
+        accordingly. If the set water level is lower than the measured
+        waterlevel, an underwater soundscape is played. If the set level is
+        higher than the measured level, an above water soundscape is played.
+        When the two water levels perfectly align, a closeup soundscape of the
+        waves is played. These soundscapes fade into one another through margins
+        that can be set at the creation of "comp".
+      </p>
+
+      <div id="sketch-holder"></div>
+
+      <img
+        src="/projects/iat-806/comparator/20261124_154808.jpg"
+        alt="Radio Driftwood prototype"
+        style="width: 100%; height: auto"
+      />
     </main>
 
     <footer>
