@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Lab 09 — Brun Stöver</title>
+    <link rel="stylesheet" href="../../../style.css" />
+  </head>
+  <body>
+    <header>
+      <a class="site-name" href="../../index.html">Brun Stöver</a>
+      <nav>
+        <a href="../../../index.html">Home</a>
+        <a href="../../index.html">Projects</a>
+      </nav>
+    </header>
+
+    <main>
+      <h1>Interdisciplinary Design Approaches to Computing: After Class</h1>
+
+      <h2>Notes</h2>
+      <p>
+        Just a really simple alteration of the initial adventure, now using
+        stats and allowing for a player name.
+      </p>
+
+      <h2>Create Your Character</h2>
+
+      <p>Points Remaining: <span id="remaining">20</span></p>
+
+      <div id="characterSheet"></div>
+
+      <input id="name" placeholder="Character name" />
+
+      <button id="startGame" disabled>Start Adventure</button>
+
+      <hr />
+
+      <pre
+        id="output"
+        style="background: #f2f2f2; padding: 12px; white-space: pre-wrap"
+      ></pre>
+
+      <input id="action" placeholder="What do you do?" disabled />
+
+      <button id="send" disabled>Send</button>
+    </main>
+
+    <footer>
+      <p>
+        <a href="../index.html">&larr; Back to IAT 806</a> -
+        <a
+          href="https://github.com/Bruntosaur/Bruntosaur.github.io/tree/a16dea6dd09a53275a944822285ba7103306db7e/projects/iat-806/controller"
+          >Link to Repository</a
+        >
+      </p>
+    </footer>
+
+    <script src="ollama.js"></script>
+
+    <script src="adventure.js"></script>
+  </body>
+</html>
