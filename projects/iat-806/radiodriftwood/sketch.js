@@ -8,6 +8,7 @@ let tide;
 
 let comp;
 let sounds = [];
+let audioStart = false;
 let numSounds = 3;
 
 async function setup() {
@@ -46,16 +47,13 @@ async function setup() {
 
     if (msg.event === "BUTTON") {
       state ^= 1;
+      startAudio();
       updateLCD();
     }
   };
 
   for (let i = 0; i < numSounds; i++) {
     sounds.push(await createAudio("sounds/sound" + i + ".ogg"));
-  }
-  for (let i = 0; i < numSounds; i++) {
-    sounds[i].play();
-    sounds[i].loop();
   }
 }
 
@@ -101,4 +99,14 @@ function keyPressed() {
   if (key === "a") {
     state ^= 1;
   }
+}
+
+function startAudio() {
+  if (!audioStart) {
+    getAudioContext().resume();
+    for (let i = 0; i < numSounds; i++) {
+      sounds[i].loop();
+    }
+  }
+  audioStart = true;
 }
