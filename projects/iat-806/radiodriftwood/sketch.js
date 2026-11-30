@@ -105,6 +105,7 @@ function startAudio() {
   if (!audioStart) {
     getAudioContext().resume();
     for (let i = 0; i < numSounds; i++) {
+      sounds[i].play();
       sounds[i].loop();
     }
   }
