@@ -222,7 +222,7 @@ class RPICOM {
     else
       lcdText = `${values[state].tag}: ${values[state].value / values[state].decimal}${values[state].unit} `;
 
-    socket.send(
+    this.socket.send(
       JSON.stringify({
         type: "lcd",
         text: lcdText,
