@@ -27,36 +27,6 @@ class Value {
   }
 }
 
-class Idle {
-  constructor(delay) {
-    this.delay = delay;
-    this.maxTime = frameCount + delay;
-    this.stateTime = 0;
-    this.state = 0;
-    this.strings = ["--__--__--__--__", "__--__--__--__--"];
-  }
-
-  refresh(delay) {
-    this.maxTime = frameCount + delay;
-  }
-
-  check() {
-    return this.maxTime <= frameCount;
-  }
-
-  stateTimer() {
-    return this.stateTime <= frameCount;
-  }
-
-  update(delay) {
-    if (this.stateTimer() && this.check()) {
-      this.state = (this.state + 1) % this.strings.length;
-      this.stateTime = frameCount + delay;
-      updateLCD();
-    }
-  }
-}
-
 class Tide {
   constructor(station, resolution, mode, altMode) {
     this.station = station;
@@ -104,11 +74,14 @@ class Comparator {
     this.stationLevel;
     this.userLevel;
     this.surfaceMargin = surfaceMargin;
-    this.state;
 
-    this.volumeAbove;
-    this.volumeBetween;
-    this.volumeBelow;
+    this.STATES = {
+      above: "above",
+      aboveSurface: "aboveSurface",
+      belowSurface: "belowSurface",
+      below: "below",
+    };
+    this.state = this.STATES.above;
   }
 
   getLevels() {
@@ -116,44 +89,174 @@ class Comparator {
     if (values[0].calculate()) this.userLevel = values[0].calculate();
   }
 
-  volumeReset() {
-    this.volumeBelow = 0;
-    this.volumeBetween = 0;
-    this.volumeAbove = 0;
+  distance() {
+    return this.stationLevel - this.userLevel;
   }
 
-  crossFade(t) {
+  compare() {
+    this.getLevels();
+
+    let distance = this.distance();
+    let margin = this.surfaceMargin;
+
+    if (distance < -margin) {
+      this.state = this.STATES.below;
+    } else if (distance < 0) {
+      this.state = this.STATES.belowSurface;
+    } else if (distance < margin) {
+      this.state = this.STATES.aboveSurface;
+    } else {
+      this.state = this.STATES.above;
+    }
+  }
+}
+
+class Mixer {
+  constructor(source) {
+    this.audioStart = false;
+    this.source = source;
+    this.volume = [];
+    for (let i = 0; i < numSounds; i++) {
+      this.volume.push(0);
+    }
+  }
+
+  volumeReset() {
+    for (let i = 0; i < this.volume.length; i++) {
+      this.volume[i] = 0;
+    }
+  }
+
+  crossFade(source) {
+    this.volumeReset();
+    let distance = source.distance();
+    let margin = source.surfaceMargin;
+
+    switch (source.state) {
+      case source.STATES.below:
+        this.volume[2] = 1;
+        break;
+
+      case source.STATES.belowSurface:
+        let at = (distance + margin) / margin;
+        this.volume[2] = this.ePC(at).a;
+        this.volume[1] = this.ePC(at).b;
+        break;
+
+      case source.STATES.aboveSurface:
+        let bt = distance / margin;
+        this.volume[1] = this.ePC(bt).a;
+        this.volume[0] = this.ePC(bt).b;
+        break;
+
+      case source.STATES.above:
+        this.volume[0] = 1;
+        break;
+    }
+  }
+
+  ePC(t) {
     return {
       a: cos((t * PI) / 2),
       b: sin((t * PI) / 2),
     };
   }
 
-  compare() {
-    this.getLevels(0);
-    let distance = this.stationLevel - this.userLevel;
-    let margin = this.surfaceMargin;
+  controlAudio() {
+    comp.compare();
+    this.crossFade(this.source);
 
-    this.volumeReset();
-
-    if (distance < -margin) {
-      this.volumeBelow = 1;
-    } else if (distance < 0) {
-      let t = (distance + margin) / margin;
-      this.volumeBelow = this.crossFade(t).a;
-      this.volumeBetween = this.crossFade(t).b;
-    } else if (distance < margin) {
-      let t = distance / margin;
-      this.volumeBetween = this.crossFade(t).a;
-      this.volumeAbove = this.crossFade(t).b;
-    } else {
-      this.volumeAbove = 1;
+    for (let i = 0; i < this.volume.length; i++) {
+      sounds[i].volume(this.volume[i] * (values[1].value / 100));
     }
+    idle.update(60);
   }
 
-  controlAudio() {
-    sounds[0].volume(this.volumeAbove * (values[1].value / 100));
-    sounds[1].volume((this.volumeBetween * values[1].value) / 100);
-    sounds[2].volume(this.volumeBelow * (values[1].value / 100));
+  startAudio() {
+    if (!this.audioStart) {
+      for (let i = 0; i < numSounds; i++) {
+        sounds[i].play();
+        sounds[i].loop();
+      }
+    }
+    this.audioStart = true;
+  }
+}
+
+class RPICOM {
+  constructor(mixer) {
+    this.socket = new WebSocket("ws://tidalradio.local:8765");
+    this.state = 0;
+    this.socket.onopen = () => {
+      this.updateLCD();
+      idle.refresh(600);
+    };
+
+    this.socket.onmessage = (event) => {
+      const msg = JSON.parse(event.data);
+
+      idle.refresh(600);
+
+      if (msg.event === "UP") {
+        values[this.state].up();
+        this.updateLCD();
+      }
+
+      if (msg.event === "DOWN") {
+        values[this.state].down();
+        this.updateLCD();
+      }
+
+      if (msg.event === "BUTTON") {
+        this.state ^= 1;
+        mixer.startAudio();
+        this.updateLCD();
+      }
+    };
+  }
+
+  updateLCD() {
+    let lcdText = "";
+
+    if (idle.check()) lcdText = idle.strings[idle.state];
+    else
+      lcdText = `${values[state].tag}: ${values[state].value / values[state].decimal}${values[state].unit} `;
+
+    socket.send(
+      JSON.stringify({
+        type: "lcd",
+        text: lcdText,
+      }),
+    );
+  }
+}
+
+class Idle {
+  constructor(delay) {
+    this.delay = delay;
+    this.maxTime = frameCount + delay;
+    this.stateTime = 0;
+    this.state = 0;
+    this.strings = ["--__--__--__--__", "__--__--__--__--"];
+  }
+
+  refresh(delay) {
+    this.maxTime = frameCount + delay;
+  }
+
+  check() {
+    return this.maxTime <= frameCount;
+  }
+
+  stateTimer() {
+    return this.stateTime <= frameCount;
+  }
+
+  update(delay) {
+    if (this.stateTimer() && this.check()) {
+      this.state = (this.state + 1) % this.strings.length;
+      this.stateTime = frameCount + delay;
+      comm.updateLCD();
+    }
   }
 }
