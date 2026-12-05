@@ -219,8 +219,10 @@ class RPICOM {
     let lcdText = "";
 
     if (idle.check()) lcdText = idle.strings[idle.state];
-    else
-      lcdText = `${values[state].tag}: ${values[state].value / values[state].decimal}${values[state].unit} `;
+    else {
+      let v = values[this.state];
+      lcdText = `${v.tag}: ${v.calculate()}${v.unit}`;
+    }
 
     this.socket.send(
       JSON.stringify({
