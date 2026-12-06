@@ -29,17 +29,17 @@ async function setup() {
     new Value(10, 0, 100, 1, 1, "Volume", "%", 1, () => mixer.controlAudio()),
   );
 
-  await tide.getWaterLevel();
-  mixer.controlAudio();
-
   setInterval(async () => {
-    tide.getWaterLevel();
+    await tide.getWaterLevel();
     mixer.controlAudio();
   }, 60000);
 
   for (let i = 0; i < numSounds; i++) {
     sounds.push(await createAudio("sounds/sound" + i + ".ogg"));
   }
+
+  await tide.getWaterLevel();
+  mixer.controlAudio();
 }
 
 function draw() {
