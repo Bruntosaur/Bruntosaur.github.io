@@ -1,5 +1,5 @@
 class Value {
-  constructor(startVolume, minV, maxV, inc, dec, tag, unit, decimal) {
+  constructor(startVolume, minV, maxV, inc, dec, tag, unit, decimal, onChange) {
     this.value = startVolume;
     this.maxValue = maxV;
     this.minValue = minV;
@@ -8,14 +8,19 @@ class Value {
     this.tag = tag;
     this.unit = unit;
     this.decimal = decimal;
+    this.onChange = onChange || (() => {});
   }
 
   up() {
+    let before = this.value;
     this.value = constrain(this.value + this.inc, this.minValue, this.maxValue);
+    if (this.value !== before) this.onChange(this);
   }
 
   down() {
-    this.value = constrain(this.value - this.inc, this.minValue, this.maxValue);
+    let before = this.value;
+    this.value = constrain(this.value - this.dec, this.minValue, this.maxValue);
+    if (this.value !== before) this.onChange(this);
   }
 
   calculate() {
@@ -169,7 +174,6 @@ class Mixer {
     for (let i = 0; i < this.volume.length; i++) {
       sounds[i].volume(this.volume[i] * (values[1].value / 100));
     }
-    idle.update(60);
   }
 
   startAudio() {
