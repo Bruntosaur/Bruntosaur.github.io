@@ -187,6 +187,7 @@ class RPICOM {
   constructor(mixer) {
     this.socket = new WebSocket("ws://tidalradio.local:8765");
     this.state = 0;
+    this.lastLcdText;
     this.socket.onopen = () => {
       this.updateLCD();
       idle.refresh(600);
@@ -216,20 +217,24 @@ class RPICOM {
   }
 
   updateLCD() {
-    let lcdText = "";
-
+    let lcdText;
     if (idle.check()) lcdText = idle.strings[idle.state];
     else {
       let v = values[this.state];
       lcdText = `${v.tag}: ${v.calculate()}${v.unit}`;
     }
 
-    this.socket.send(
-      JSON.stringify({
-        type: "lcd",
-        text: lcdText,
-      }),
-    );
+    if (lcdText === this.lastLcdText) return;
+    this.lastLcdText = lcdText;
+
+    if (this.socket.readyState === WebSocket.OPEN) {
+      this.socket.send(
+        JSON.stringify({
+          type: "lcd",
+          text: lcdText,
+        }),
+      );
+    }
   }
 }
 
@@ -237,7 +242,7 @@ class Idle {
   constructor(delay) {
     this.delay = delay;
     this.maxTime = frameCount + delay;
-    this.stateTime = 0;
+    this.nextFlip = 0;
     this.state = 0;
     this.strings = ["--__--__--__--__", "__--__--__--__--"];
   }
@@ -250,14 +255,10 @@ class Idle {
     return this.maxTime <= frameCount;
   }
 
-  stateTimer() {
-    return this.stateTime <= frameCount;
-  }
-
   update(delay) {
-    if (this.stateTimer() && this.check()) {
+    if (this.check() && frameCount >= this.nextFlip) {
       this.state = (this.state + 1) % this.strings.length;
-      this.stateTime = frameCount + delay;
+      this.nextFlip = frameCount + delay;
       comm.updateLCD();
     }
   }
