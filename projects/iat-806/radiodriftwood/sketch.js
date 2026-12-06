@@ -15,7 +15,7 @@ async function setup() {
   createCanvas(400, 400);
 
   tide = new Tide(tidalStation, "ONE_MINUTE", "wlo", "wlp");
-  comp = new Comparator(0.2);
+  comp = new Comparator(0.5);
   mixer = new Mixer(comp);
   comm = new RPICOM(mixer);
   idle = new Idle(60, 60);
