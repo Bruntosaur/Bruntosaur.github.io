@@ -15,25 +15,35 @@ async function setup() {
   createCanvas(400, 400);
 
   tide = new Tide(tidalStation, "ONE_MINUTE", "wlo", "wlp");
-  comp = new Comparator(0.2);
+  comp = new Comparator(0.5);
   mixer = new Mixer(comp);
   comm = new RPICOM(mixer);
   idle = new Idle(60, 60);
 
-  values.push(new Value(255, -50, 550, 1, 1, "Tide", "m", 100));
-  values.push(new Value(10, 0, 100, 1, 1, "Volume", "%", 1));
+  values.push(
+    new Value(255, -50, 550, 1, 1, "Tide", "m", 100, () =>
+      mixer.controlAudio(),
+    ),
+  );
+  values.push(
+    new Value(10, 0, 100, 1, 1, "Volume", "%", 1, () => mixer.controlAudio()),
+  );
 
-  await tide.getWaterLevel();
-  setInterval(() => tide.getWaterLevel(), 60000);
+  setInterval(async () => {
+    await tide.getWaterLevel();
+    mixer.controlAudio();
+  }, 60000);
 
   for (let i = 0; i < numSounds; i++) {
     sounds.push(await createAudio("sounds/sound" + i + ".ogg"));
   }
+
+  await tide.getWaterLevel();
+  mixer.controlAudio();
 }
 
 function draw() {
-  mixer.controlAudio();
-
+  idle.update(60);
   background(20);
   textSize(32);
   fill(255);

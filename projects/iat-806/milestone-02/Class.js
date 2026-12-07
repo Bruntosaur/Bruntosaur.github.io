@@ -1,5 +1,5 @@
 class Value {
-  constructor(startVolume, minV, maxV, inc, dec, tag, unit, decimal) {
+  constructor(startVolume, minV, maxV, inc, dec, tag, unit, decimal, onChange) {
     this.value = startVolume;
     this.maxValue = maxV;
     this.minValue = minV;
@@ -8,14 +8,19 @@ class Value {
     this.tag = tag;
     this.unit = unit;
     this.decimal = decimal;
+    this.onChange = onChange || (() => {});
   }
 
   up() {
+    let before = this.value;
     this.value = constrain(this.value + this.inc, this.minValue, this.maxValue);
+    if (this.value !== before) this.onChange(this);
   }
 
   down() {
-    this.value = constrain(this.value - this.inc, this.minValue, this.maxValue);
+    let before = this.value;
+    this.value = constrain(this.value - this.dec, this.minValue, this.maxValue);
+    if (this.value !== before) this.onChange(this);
   }
 
   calculate() {
@@ -169,7 +174,6 @@ class Mixer {
     for (let i = 0; i < this.volume.length; i++) {
       sounds[i].volume(this.volume[i] * (values[1].value / 100));
     }
-    idle.update(60);
   }
 
   startAudio() {
@@ -187,6 +191,7 @@ class RPICOM {
   constructor(mixer) {
     //this.socket = new WebSocket("ws://tidalradio.local:8765");
     this.state = 0;
+    this.lastLcdText;
     /*
     this.socket.onopen = () => {
       this.updateLCD();
@@ -218,19 +223,26 @@ class RPICOM {
   }
 
   updateLCD() {
-    let lcdText = "";
-
+    let lcdText;
     if (idle.check()) lcdText = idle.strings[idle.state];
-    else
-      lcdText = `${values[state].tag}: ${values[state].value / values[state].decimal}${values[state].unit} `;
+    else {
+      let v = values[this.state];
+      lcdText = `${v.tag}: ${v.calculate()}${v.unit}`;
+    }
+
+    if (lcdText === this.lastLcdText) return;
+    this.lastLcdText = lcdText;
+
     /*
-    socket.send(
-      JSON.stringify({
-        type: "lcd",
-        text: lcdText,
-      }),
-    );
-    */
+    if (this.socket.readyState === WebSocket.OPEN) {
+      this.socket.send(
+        JSON.stringify({
+          type: "lcd",
+          text: lcdText,
+        }),
+      );
+    }
+      */
   }
 }
 
@@ -238,7 +250,7 @@ class Idle {
   constructor(delay) {
     this.delay = delay;
     this.maxTime = frameCount + delay;
-    this.stateTime = 0;
+    this.nextFlip = 0;
     this.state = 0;
     this.strings = ["--__--__--__--__", "__--__--__--__--"];
   }
@@ -251,14 +263,10 @@ class Idle {
     return this.maxTime <= frameCount;
   }
 
-  stateTimer() {
-    return this.stateTime <= frameCount;
-  }
-
   update(delay) {
-    if (this.stateTimer() && this.check()) {
+    if (this.check() && frameCount >= this.nextFlip) {
       this.state = (this.state + 1) % this.strings.length;
-      this.stateTime = frameCount + delay;
+      this.nextFlip = frameCount + delay;
       comm.updateLCD();
     }
   }
