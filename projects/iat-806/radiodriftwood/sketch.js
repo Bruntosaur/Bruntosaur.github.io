@@ -18,7 +18,7 @@ async function setup() {
   comp = new Comparator(0.5);
   mixer = new Mixer(comp);
   comm = new RPICOM(mixer);
-  idle = new Idle(60, 60);
+  idle = new Idle(10000, 1000);
 
   values.push(
     new Value(255, -50, 550, 1, 1, "Tide", "m", 100, () =>
