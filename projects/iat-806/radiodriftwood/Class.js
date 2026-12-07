@@ -193,14 +193,14 @@ class RPICOM {
     this.state = 0;
     this.lastLcdText;
     this.socket.onopen = () => {
+      idle.refresh();
       this.updateLCD();
-      idle.refresh(600);
     };
 
     this.socket.onmessage = (event) => {
       const msg = JSON.parse(event.data);
 
-      idle.refresh(600);
+      idle.refresh();
 
       if (msg.event === "UP") {
         values[this.state].up();
@@ -243,26 +243,27 @@ class RPICOM {
 }
 
 class Idle {
-  constructor(delay) {
-    this.delay = delay;
-    this.maxTime = frameCount + delay;
+  constructor(timeoutMs, flipMs) {
+    this.timeout = timeoutMs;
+    this.flip = flipMs;
+    this.lastActivity = millis();
     this.nextFlip = 0;
     this.state = 0;
     this.strings = ["--__--__--__--__", "__--__--__--__--"];
   }
 
-  refresh(delay) {
-    this.maxTime = frameCount + delay;
+  refresh() {
+    this.lastActivity = millis();
   }
 
   check() {
-    return this.maxTime <= frameCount;
+    return millis() - this.lastActivity >= this.timeout;
   }
 
-  update(delay) {
-    if (this.check() && frameCount >= this.nextFlip) {
+  update() {
+    if (this.check() && millis() >= this.nextFlip) {
       this.state = (this.state + 1) % this.strings.length;
-      this.nextFlip = frameCount + delay;
+      this.nextFlip = millis() + this.flip;
       comm.updateLCD();
     }
   }
