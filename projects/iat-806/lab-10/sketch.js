@@ -102,6 +102,8 @@ class Creature {
   constructor(x, y, type) {
     this.x = x;
     this.y = y;
+    this.vx;
+    this.vy;
     this.range = type.r;
     this.colour = type.c;
     this.fleeingcolour = type.fc;
@@ -114,24 +116,23 @@ class Creature {
 
   jitter() {
     let s = this.sleepTimer - frameCount;
-    let j = map(s, 0, 300, 0, 2);
+    let j = constrain(map(s, 0, 300, 0, 2), 0, 2);
 
     this.x += random(-j, j);
     this.y += random(-j, j);
   }
 
   wandering(d) {
-    this.jitter();
     if (d < this.range) {
       this.state = STATES.chasing;
     }
     if (frameCount > this.sleepTimer) {
       this.state = STATES.sleeping;
     }
+    this.jitter();
   }
 
   chasing(d) {
-    this.jitter();
     this.x = lerp(this.x, target.x, this.chasespeed);
     this.y = lerp(this.y, target.y, this.chasespeed);
 
@@ -139,10 +140,10 @@ class Creature {
       this.sleepTimer = frameCount + 300;
       this.state = STATES.wandering;
     }
+    this.jitter();
   }
 
   fleeing(d) {
-    this.jitter();
     let angle = atan2(this.y - target.y, this.x - target.x);
     this.x += cos(angle) * this.fleespeed;
     this.y += sin(angle) * this.fleespeed;
@@ -151,6 +152,7 @@ class Creature {
       this.state = STATES.wandering;
       this.sleepTimer = frameCount + 300;
     }
+    this.jitter();
   }
 
   sleeping(d) {
@@ -222,7 +224,7 @@ class Ancticipation extends Creature {
 
   jitter() {
     let s = this.sleepTimer - frameCount;
-    let j = map(s, 0, 300, 0, 2);
+    let j = constrain(map(s, 0, 300, 0, 2), 0, 2);
 
     this.x += random(-j, j);
     this.y += random(-j, j);
